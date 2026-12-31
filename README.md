@@ -17,7 +17,7 @@
 | `server.py` | GitHub Actions에서 실행. 릴리스에 올리고 오래된 자료를 지움 |
 | `sync.py` | PC에 없는 시간만 내려받음 |
 | `backfill.py` | 처음 30일의 빈 기록을 [Forever AH](https://forever-ah.com/api/)에서 받아 내 PC에서만 씀 |
-| `sales.py` | 내 PC의 TSM 기록에서 하루 판매량 추정치를 읽음 |
+| `sales.py` | 내 PC의 TSM 기록에서 하루 판매량 추정치와 지난 30일 시세를 읽음 |
 | `export_addon.py` | 애드온이 읽는 파일로 바꿈 |
 | `addon/PriceTape` | 게임 애드온 |
 

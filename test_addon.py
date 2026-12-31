@@ -314,6 +314,16 @@ class Window(unittest.TestCase):
         g("select_item(13463) READY=false step(4000)")
         self.assertIn("자료 2번", g.ev("PriceTapeDB.log[#PriceTapeDB.log]"))
 
+    def test_hours_without_quantity(self):
+        g = Game()
+        g.lua.globals().Core = g.ns["Core"]
+        g("""local o=Core.decode Core.decode=function(...) local d=o(...) for _,r in pairs(d.hours) do r[3],r[4],r[5],r[6]=0,0,0,0 end for _,r in pairs(d.days) do r[5]=0 end return d end
+        select_item(13463) for _,w in ipairs(WIDGETS) do if w.scripts.OnMouseWheel and w.scripts.OnEnter then C=w end end
+        TIPS={} for _,d in ipairs({7,30}) do PriceTapeFrame.ranges[d].scripts.OnClick() CX=150 C.scripts.OnEnter() C.scripts.OnUpdate()
+          for _,w in ipairs(WIDGETS) do if type(w.text)=="string" and (w.text:find("중앙") or w.text:find("최저") or w.text:find("시가")) then TIPS[d]=w.text end end end""")
+        self.assertIn("200건", g.ev("TIPS[7]"))
+        self.assertNotIn("매물", g.ev("TIPS[30]"))
+
     def test_chart_ranges_zoom_drag_hover(self):
         g = Game()
         g('''select_item(13463) book({3600,100},{3700,50})

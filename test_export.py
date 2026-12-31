@@ -68,6 +68,12 @@ class Export(unittest.TestCase):
         hourly = out["items"]["1"].split("|")[0].split(";")
         self.assertEqual([int(h.split(",")[1], 36) for h in hourly], [30, 70])
 
+    def test_unknown_quantity_does_not_lower_the_average(self):
+        noon = (T + 9 * H) // 86400 * 86400 + 3 * H
+        out = build([(noon, {"1": row(70, 100)})], [("1", noon // H - 1, [50, 60, 0, 0, 0, 0, 4]), ("2", noon // H - 1, [5, 6, 0, 0, 0, 0, 4])], {})
+        day = lambda k: [int(x, 36) for x in out["items"][k].split("|")[1].split(";")[-1].split(",")]
+        self.assertEqual((day("1"), day("2")), ([60, 70, 60, 70, 100], [6, 6, 6, 6, 0]))
+
     def test_past_of_mixed_gear_uses_lowest(self):
         out = build([(T, {"5:7": [10, 11, 12, 13, 14, 2, 1]})], [("5", T // H - 1, [6, 9, 9, 0, 0, 3, 2])], {})
         self.assertEqual(out["items"]["5"].split("|")[0], "*6,0,0,0,0,3,2;a,0,0,0,e,2,1")
@@ -96,6 +102,19 @@ class Sales(unittest.TestCase):
             out = sales.load(now, path)
         self.assertEqual(out["1"], {day - b: 100 * (b + 1) for b in range(7)})
         self.assertEqual((set(out["2"].values()), "3" in out), ({0}, False))
+
+    def test_past_prices_skip_what_is_already_known(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "market.db"
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE obs (ah_time INTEGER, id INTEGER, minBuyout INTEGER, marketValueRecent INTEGER, numAuctions INTEGER, PRIMARY KEY (ah_time, id))")
+            for hours in (1, 2, 31 * 24):
+                db.executemany("INSERT INTO obs VALUES (?,?,?,?,?)", [(T - hours * H, 1, 10, 12, 3), (T - hours * H, 2, 10, None, 3), (T - hours * H, 3, 10, 9, 3), (T - hours * H, 4, None, None, 0)])
+            db.commit()
+            db.close()
+            out = list(sales.past(T, {T // H - 1}, {3}, path))
+        self.assertEqual(out, [("1", T // H - 2, [10, 12, 0, 0, 0, 0, 3]), ("2", T // H - 2, [10, 10, 0, 0, 0, 0, 3])])
+        self.assertEqual(list(sales.past(T, set(), set(), Path("none.db"))), [])
 
     def test_no_tsm_log(self):
         self.assertEqual(sales.load(T, Path("none.db")), {})

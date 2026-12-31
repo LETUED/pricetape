@@ -226,7 +226,8 @@ function Chart:draw()
 			local from = seen and i - seen <= 3 and seen or nil
 			local prev, solid = from and rows[from], from == i - 1
 			seen = i
-			self:rect(C.stock, 0.55, x(i) - barW / 2, BOTTOM, barW, (day and r[5] or r[6]) / math.max(1, most) * QTY)
+			local q = day and r[5] or r[6]      -- 0은 수량 기록이 없는 때
+			if q > 0 then self:rect(C.stock, 0.55, x(i) - barW / 2, BOTTOM, barW, q / math.max(1, most) * QTY) end
 			if day then
 				local c = r[4] >= r[1] and C.down or C.up      -- 봉은 한국식: 오르면 빨강, 내리면 파랑
 				self:rect(c, 0.8, x(i) - 0.5, y(r[3]), 1, y(r[2]) - y(r[3]))
@@ -302,13 +303,13 @@ function Chart:describe(slot)
 		out[#out + 1] = L.NO_HISTORY
 	elseif self.mode == "day" then
 		add(L.OPEN, ns.num(r[1])) add(L.HIGH, ns.num(r[2])) add(L.LOW, ns.num(r[3])) add(L.CLOSE, ns.num(r[4]))
-		add(L.QTY, ns.comma(r[5]))
+		if r[5] > 0 then add(L.QTY, ns.comma(r[5])) end
 	else
 		if r[5] > 0 then add(L.MAX, ns.num(r[5])) end
 		if r[3] > 0 then add(L.P50, ns.num(r[3])) end
 		if r[2] > 0 then add(L.P10, "|cffe8a92b" .. ns.num(r[2]) .. "|r") end
 		add(L.MIN, ns.num(r[1]))
-		add(L.QTY, ns.comma(r[6]) .. (r[7] < 5 and " · " .. L.FEW or ""))
+		add(L.QTY, (r[6] > 0 and ns.comma(r[6]) or format(L.LISTINGS, r[7])) .. (r[7] < 5 and " · " .. L.FEW or ""))
 		if self.seen then
 			local down, average = self.seen(slot)
 			if down then add(L.SEEN, "|cfff0616d" .. ns.comma(down) .. "|r @ " .. ns.num(average)) end

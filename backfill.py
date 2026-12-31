@@ -62,6 +62,15 @@ def rows(now, skip=(), path=None):
                 yield str(item), hour, [low, p10, p50, 0, 0, qty, n]
 
 
+def received(path=None):
+    """Forever AH에서 이미 받은 품목"""
+    path = path or DB
+    if not path.exists():
+        return set()
+    with closing(open_db(path)) as db:
+        return {i for i, in db.execute("SELECT item FROM todo WHERE done=1 AND EXISTS (SELECT 1 FROM past WHERE past.item=todo.item)")}
+
+
 def plan(db, snaps, sold):
     """받을 순서: 관심 품목, 하루 거래액이 큰 품목, 나머지는 매물 금액순"""
     worth = {}

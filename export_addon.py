@@ -6,6 +6,7 @@ import gzip
 import json
 import time
 from collections import defaultdict
+from itertools import chain
 from pathlib import Path
 
 import backfill
@@ -72,9 +73,9 @@ def build(snaps, past, sold):
             return
         c = daily[item].get(day)
         if not c:
-            daily[item][day] = [price, price, price, price, s[5], 1, hour, hour]
+            daily[item][day] = [price, price, price, price, s[5], s[5] > 0, hour, hour]
             return
-        c[1], c[2], c[4], c[5] = max(c[1], price), min(c[2], price), c[4] + s[5], c[5] + 1
+        c[1], c[2], c[4], c[5] = max(c[1], price), min(c[2], price), c[4] + s[5], c[5] + (s[5] > 0)
         if hour < c[6]:
             c[0], c[6] = price, hour
         if hour >= c[7]:
@@ -98,7 +99,7 @@ def build(snaps, past, sold):
     for item, days in daily.items():
         hours = hourly.get(item)
         out[item] = (("*" if item in mixed else "") + (pack(hours, base, last_hour) if hours else "") + "|"
-                     + pack({d: [*c[:4], c[4] // c[5]] for d, c in days.items()}, day0, last_day) + "|"
+                     + pack({d: [*c[:4], c[4] // max(1, c[5])] for d, c in days.items()}, day0, last_day) + "|"
                      + (pack({d: [v] for d, v in sold[item].items()}, sold0, sold1) if item in sold else ""))
     return {"time": end, "base": base, "hours": last_hour - base + 1, "day": day0, "days": last_day - day0 + 1, "soldday": sold0, "items": out}
 
@@ -119,7 +120,9 @@ def write():
     if not snaps:
         return
     now = int(time.time())
-    text = render(build(snaps, backfill.rows(now, {t // 3600 for t, _ in snaps}), sales.load(now)), now).encode()
+    have = {t // 3600 for t, _ in snaps}
+    past = chain(backfill.rows(now, have), sales.past(now, have, backfill.received()))
+    text = render(build(snaps, past, sales.load(now)), now).encode()
     for slot in range(1, SLOTS + 1):
         target = ADDONS / f"PriceTape_Data{slot}"
         if target.is_dir():
