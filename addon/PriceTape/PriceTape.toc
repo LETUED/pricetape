@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: PriceTape
+## Notes: Auction price chart and live order book beside the auction house
+## Notes-koKR: 경매장 옆에서 시세 차트와 실시간 호가를 봅니다. 사고 올리는 건 직접 하세요
+## SavedVariables: PriceTapeDB
+## Version: 0.3.0
+## X-License: MIT
+
+Locale.lua
+Core.lua
+Style.lua
+Chart.lua
+Main.lua
