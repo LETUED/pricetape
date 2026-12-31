@@ -162,6 +162,21 @@ class Core(unittest.TestCase):
         self.assertEqual(self.g.ev("Core.maxBuy(3700,100,8)"), 3495)
         self.assertEqual(self.g.ev("Core.maxBuy(3700,100,2)"), 3510)
 
+    def test_certain_cancels_are_not_counted(self):
+        def changes(before, after, own="{}", gear="nil"):
+            snap = "{book=%s,own=%s,full=true,gear=%s}"
+            out = self.g.ev(f"Core.compare({snap % (before, own, gear)},{snap % (after, own, gear)})")
+            return sorted(tuple(c.values()) for c in out.values())
+        for name, args, want in (
+                ("더 싼 게 그대로", ("{[36]=100,[37]=50}", "{[36]=100,[37]=20}"), []),
+                ("싼 쪽은 줄었지만 남음", ("{[36]=100,[37]=50}", "{[36]=60,[37]=20}"), [(36, -40)]),
+                ("싼 쪽이 다 빠짐", ("{[36]=100,[37]=50}", "{[37]=20}"), [(36, -100), (37, -30)]),
+                ("싼 매물이 그사이 올라옴", ("{[37]=50}", "{[36]=100,[37]=20}"), [(36, 100), (37, -30)]),
+                ("위쪽에 올라온 것은 셈", ("{[36]=100,[37]=50}", "{[36]=100,[37]=90}"), [(37, 40)]),
+                ("싼 게 내 것뿐", ("{[36]=20,[37]=50}", "{[36]=20,[37]=20}", "{[36]=20}"), [(37, -30)]),
+                ("장비", ("{[36]=1,[37]=3}", "{[36]=1,[37]=1}", "{}", "true"), [(37, -2)])):
+            self.assertEqual(changes(*args), want, name)
+
     def test_price_input(self):
         for s, want in (("37.5", 3750), (" 1,200 ", 120000), ("5골", 50000), ("0", None), ("abc", None), ("", None), ("37실버", 3700)):
             self.assertEqual(self.g.ev(f'Core.parsePrice("{s}")'), want, s)
@@ -190,6 +205,12 @@ class Window(unittest.TestCase):
         self.assertRegex(g.text("eta"), "분$")
         self.assertEqual(g.ev("(columns())"), 10)
         self.assertEqual(g.ev("(function() local s=0 for _,m in pairs(PriceTapeDB.flow[13463]) do s=s+m[1] end return s end)()"), 40)
+
+    def test_cancels_do_not_shorten_the_wait(self):
+        g = Game()
+        g('select_item(13463) book({3600,1000},{3700,1000}) mine("38") for i=1,40 do step(5) book({3600,1000},{3700,1000-i*10}) end')
+        self.assertEqual((g.text("downText"), g.text("ahead"), g.text("eta")), ("0", "1,600", "▼ 밀림"))
+        self.assertIsNone(g.ev("PriceTapeDB.flow[13463]"))
 
     def test_bars_fit_and_segments_add_up(self):
         g = Game()

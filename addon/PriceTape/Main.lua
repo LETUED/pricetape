@@ -362,7 +362,7 @@ local function finish(book, own, full, top)
 		return drawAll()
 	end
 	local stats, prices = Core.stats(book)
-	snap = { book = book, own = own, full = full, top = top, stats = stats, prices = prices, at = GetTime() }
+	snap = { book = book, own = own, full = full, top = top, gear = item.gear, stats = stats, prices = prices, at = GetTime() }
 	local changes = flow:push(snap)
 	if changes then
 		record(changes)

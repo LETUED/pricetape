@@ -66,15 +66,26 @@ function Core.stats(book)
 	return { prices[1], marks[1], marks[2], marks[3], prices[#prices], total }, prices
 end
 
--- 일부만 도착한 목록이면 두 목록이 모두 확실히 담은 가격까지만 비교한다. 끝 가격은 잘렸을 수 있어 뺀다
+-- 재료류는 싼 것부터 팔린다. 더 싼 남의 매물이 두 목록에 모두 남아 있는데 사라졌으면 팔린 게 아니라 취소나 만료다.
+-- 사는 사람이 자기 매물은 건너뛰므로, 내 매물만 싸게 남은 경우는 판단하지 않는다
+local function cheapestLeft(a, b)
+	local floor = math.huge
+	if a.gear or b.gear then return floor end      -- 장비는 비싼 것도 골라 살 수 있다
+	for p, q in pairs(a.book) do
+		if p < floor and q > (a.own[p] or 0) and (b.book[p] or 0) > (b.own[p] or 0) then floor = p end
+	end
+	return floor
+end
+
+-- 바뀐 {가격, 증감}. 취소나 만료가 확실한 것은 뺀다. 일부만 도착한 목록이면 두 목록이 모두 확실히 담은 가격까지만 비교한다. 끝 가격은 잘렸을 수 있어 뺀다
 function Core.compare(a, b)
-	local cap = math.huge
+	local cap, floor = math.huge, cheapestLeft(a, b)
 	if not a.full then cap = math.min(cap, a.top) end
 	if not b.full then cap = math.min(cap, b.top) end
 	local out = {}
 	for p, q in pairs(a.book) do
 		local d = (b.book[p] or 0) - q
-		if p < cap and d ~= 0 then out[#out + 1] = { p, d } end
+		if p < cap and (d > 0 or d < 0 and p <= floor) then out[#out + 1] = { p, d } end
 	end
 	for p, q in pairs(b.book) do
 		if p < cap and not a.book[p] then out[#out + 1] = { p, q } end
