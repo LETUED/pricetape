@@ -2,7 +2,7 @@ name: collect
 
 on:
   schedule:
-    - cron: "17,47 * * * *"     # 원본은 매시 13분쯤 바뀐다. 한 번 빠져도 다음 실행이 메운다
+    - cron: "6,21,36,51 * * * *"     # 원본은 매시 13분쯤 바뀐다. 예약 실행은 늦거나 빠질 수 있어 여러 번 둔다
   workflow_dispatch:
 
 permissions:
