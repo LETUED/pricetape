@@ -23,7 +23,7 @@ KEYS = ROOT / "bnet.env"
 DATA = ROOT / "data" / "pricetape"
 STATUS = DATA / "status.json"
 HOUSES = [("kr", 2, 110)]                 # 지역, 룰셋, 경매장
-PAST_SECONDS = 420
+PAST_SECONDS = 480
 KEEP_SECONDS = 30 * 86400 - 6 * 3600      # 약관 한도 30일. PC가 잠깐 꺼져 있어도 넘지 않게 6시간 일찍 지운다
 
 
