@@ -16,7 +16,9 @@
 | `collect.py` | 경매장을 받아 품목별 통계로 줄임 |
 | `server.py` | GitHub Actions에서 실행. 릴리스에 올리고 오래된 자료를 지움 |
 | `sync.py` | PC에 없는 시간만 내려받음 |
+| `backfill.py` | 처음 30일의 빈 기록을 [Forever AH](https://forever-ah.com/api/)에서 받아 내 PC에서만 씀 |
+| `sales.py` | 내 PC의 TSM 기록에서 하루 판매량 추정치를 읽음 |
 | `export_addon.py` | 애드온이 읽는 파일로 바꿈 |
 | `addon/PriceTape` | 게임 애드온 |
 
-시험: `python test_collect.py`, `test_export.py`, `test_server.py`, `test_addon.py`(`lupa` 필요)
+시험: `python test_collect.py`, `test_export.py`, `test_server.py`, `test_backfill.py`, `test_addon.py`(`lupa` 필요)

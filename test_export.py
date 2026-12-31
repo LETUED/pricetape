@@ -63,13 +63,17 @@ class Export(unittest.TestCase):
         self.assertEqual([out["items"][k].split("|")[2] for k in "123"], ["10;;0", ";5;", ""])
         self.assertNotIn("9", out["items"])
 
-    def test_backfill_fills_only_missing_hours(self):
-        out = build([(T, {"1": row(70)})], {"1": {T - H: row(30), T + 5: row(1)}}, {})
+    def test_past_fills_earlier_hours(self):
+        out = build([(T, {"1": row(70)})], [("1", T // H - 1, row(30)), ("1", T // H + 1, row(1))], {})
         hourly = out["items"]["1"].split("|")[0].split(";")
         self.assertEqual([int(h.split(",")[1], 36) for h in hourly], [30, 70])
 
+    def test_past_of_mixed_gear_uses_lowest(self):
+        out = build([(T, {"5:7": [10, 11, 12, 13, 14, 2, 1]})], [("5", T // H - 1, [6, 9, 9, 0, 0, 3, 2])], {})
+        self.assertEqual(out["items"]["5"].split("|")[0], "*6,0,0,0,0,3,2;a,0,0,0,e,2,1")
+
     def test_hours_are_limited_to_seven_days_and_days_to_thirty(self):
-        out = build([(T, {"1": row(70)})], {"1": {T - 29 * 24 * H: row(30), T - 40 * 24 * H: row(9)}}, {})
+        out = build([(T, {"1": row(70)})], [("1", T // H - 29 * 24, row(30)), ("1", T // H - 40 * 24, row(9))], {})
         self.assertEqual((out["hours"], out["days"]), (1, 30))
 
     def test_file_has_only_data(self):

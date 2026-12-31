@@ -4,7 +4,7 @@ import json
 import re
 import urllib.request
 
-URL = ""                                  # 서버 자료 주소. 비어 있으면 받지 않는다
+URL = "https://github.com/LETUED/pricetape/releases/download/data/"      # 비워 두면 받지 않는다
 LIMIT = 5_000_000                         # 한 시간 자료는 0.1MB 안팎이다
 KEY = re.compile(r"\d+(:\d+(\.\d+)*)?")
 

@@ -55,7 +55,7 @@ def merge_variants(items):
 
 
 def build(snaps, past, sold):
-    """snaps: (시각, 품목별 통계를 돌려주는 함수)를 시간순으로.
+    """snaps: (시각, 품목별 통계를 돌려주는 함수)를 시간순으로. past: snaps에 없는 시각의 (품목, 시, 통계).
 
     30일이면 700개가 넘어 한꺼번에 올리면 메모리를 1GB 넘게 쓰므로 하나씩 읽고 버린다.
     """
@@ -80,16 +80,15 @@ def build(snaps, past, sold):
         if hour >= c[7]:
             c[3], c[7] = price, hour
 
-    collected = {ts // 3600 for ts, _ in snaps}
-    for item, rows in past.items():
-        for ts, s in rows.items():
-            if ts // 3600 not in collected and ts <= end:
-                add(item, ts // 3600, s, False)
     for ts, read in snaps:
         items, mix = merge_variants(read())
         mixed |= mix
         for item, s in items.items():
             add(item, ts // 3600, s, item in mix)
+    for item, hour, s in past:            # 옵션이 섞이는지는 위에서 직접 모은 자료로만 알 수 있어 뒤에 더한다
+        if hour <= last_hour:
+            mix = item in mixed
+            add(item, hour, [s[0], 0, 0, 0, 0, *s[5:]] if mix else s, mix)
 
     base = min((min(h) for h in hourly.values()), default=last_hour)
     day0 = min((min(d) for d in daily.values()), default=last_day)
@@ -120,7 +119,7 @@ def write():
     if not snaps:
         return
     now = int(time.time())
-    text = render(build(snaps, backfill.load(now), sales.load(now)), now).encode()
+    text = render(build(snaps, backfill.rows(now, {t // 3600 for t, _ in snaps}), sales.load(now)), now).encode()
     for slot in range(1, SLOTS + 1):
         target = ADDONS / f"PriceTape_Data{slot}"
         if target.is_dir():

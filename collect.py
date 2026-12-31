@@ -23,6 +23,7 @@ KEYS = ROOT / "bnet.env"
 DATA = ROOT / "data" / "pricetape"
 STATUS = DATA / "status.json"
 HOUSES = [("kr", 2, 110)]                 # 지역, 룰셋, 경매장
+PAST_SECONDS = 420
 KEEP_SECONDS = 30 * 86400 - 6 * 3600      # 약관 한도 30일. PC가 잠깐 꺼져 있어도 넘지 않게 6시간 일찍 지운다
 
 
@@ -157,6 +158,13 @@ def main():
             status["addon_bytes"] = export_addon.write()
         except Exception as e:
             status["addon_error"], failed = f"{type(e).__name__}: {e}", True
+    try:                                  # 다음 실행(10분 뒤) 전까지 지난 자료를 이어받는다
+        import backfill
+        if not backfill.finished():
+            write_atomic(STATUS, json.dumps(status, ensure_ascii=False, indent=1).encode())
+            status["past"] = backfill.step(PAST_SECONDS)
+    except Exception as e:
+        status["past"] = f"{type(e).__name__}: {e}"
     write_atomic(STATUS, json.dumps(status, ensure_ascii=False, indent=1).encode())
     if sys.stdout:                        # pythonw로 실행되면 없다
         print(json.dumps(status, ensure_ascii=False))
