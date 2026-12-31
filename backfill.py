@@ -21,7 +21,7 @@ WATCH = collect.ROOT / "watchlist.txt"
 URL = "https://forever-ah.com/v1/houses/34/items/{}/history?resolution=hour&from={}"    # 34 = kr/110
 TRIES = 5
 WAIT = 1.1                                # 요청을 시작하는 간격(초)
-FIRST, MOST = 4, 8                        # 겹쳐 받는 개수의 처음과 최대
+FIRST, MOST = 2, 4                        # 겹쳐 받는 개수의 처음과 최대. 8개로는 다섯에 하나가 503이었다
 
 
 def watch_ids():

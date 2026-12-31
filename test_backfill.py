@@ -96,7 +96,7 @@ class Past(unittest.TestCase):
         with mock.patch.object(backfill, "WAIT", 0.03):
             out = backfill.run(30, lambda: [{str(i): [1] * 7 for i in range(1, 41)}], dict, self.path, slow)
         self.assertEqual((out["done"], len(starts)), (40, 40))
-        self.assertTrue(4 < peak[0] <= backfill.MOST, peak)
+        self.assertTrue(2 < peak[0] <= backfill.MOST, peak)
         self.assertGreater(min(b - a for a, b in zip(starts, starts[1:])), 0.01)
 
     def test_traded_items_come_first(self):
